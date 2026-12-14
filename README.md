@@ -1,0 +1,23 @@
+# AutoNext iOS · 非官方开发版
+
+当前交付的是源代码补丁。未编译 IPA，未验证 iOS 27.2 真机行为。仅供有权使用的账户和设备开发测试。
+
+## 预期操作
+
+在 Telegram 自带的聊天媒体查看器中打开普通消息视频。轻点显示工具栏，右上角「连播 · 开」可切换并记住状态。默认开启。上滑走向查看器索引的后一项，下滑返回前一项，顺序以当前查看器为准。短距离慢拖应回弹。开启时请用返回按钮退出，关闭后恢复原生的纵向手势。左右翻页仍走原逻辑。
+
+连播只搜索当前已载入的媒体范围，跳过图片、GIF、圆形视频、实况照片和标记为私密的项目。仅处理 NativeVideoContent 与 HLSVideoContent。到达边界不循环，不跨聊天。目标视频使用 Telegram 原有播放策略，尚不可流式播放的文件可能需要手动下载。快速切换、画中画与长列表翻页还需实机验证。
+
+## Mac 上构建
+
+基于 [Telegram iOS 固定版本](https://github.com/TelegramMessenger/Telegram-iOS/tree/4334a025cfdfcbf10ed5d98d5f07914797e7c19f)，其 versions.json 指定 macOS 27、Xcode 27.1、Bazel 9.2.0。需要 Git、Python 3、完整 Xcode 和网络。脚本使用用户目录中的独立检出，不改变现有项目。
+
+1. 在 Mac 上解压，在含 prepare.sh 的目录执行 `bash prepare.sh`。脚本下载指定提交，校验并应用补丁，运行 Swift 语法检查和 14 个策略断言。
+2. 执行 `bash prepare.sh --project`。首次运行会从官方模板建立私有配置文件 `~/.autonext-ios-development.json`。按[项目构建说明](https://github.com/TelegramMessenger/Telegram-iOS/blob/4334a025cfdfcbf10ed5d98d5f07914797e7c19f/README.md)填写自己的 API ID、API hash、开发团队 ID 和独立的 bundle_id。仅在本人控制的电脑上填写，不要发送到聊天或提交到仓库。使用独立 URL scheme，避免与正式版抢占链接。
+3. 再运行 `bash prepare.sh --project` 初始化依赖、生成 Xcode 项目。检查签名、扩展及权限，按上游要求设置非官方名称和独立图标。连接已授权的测试设备，在 Xcode 中 Build & Run。若采用云 Mac，需要另行安排设备注册、合法签名和安装，生成项目本身不会输出可装的 IPA。
+
+## 验收
+
+用自己创建的测试会话放入短视频 A、图片、短视频 B 和长视频 C。分别验证上滑、下滑、自然播完、最后一条停留、短滑回弹和横滑。切到后台、进入画中画、快速连滑，检查过时的播放完成通知不会跳过当前视频。关闭开关重新进入查看器，检查原生行为。测试不可流式播放、慢网络和只有单条视频的会话。若要回退，在源码目录对 AutoNext.patch 运行 git apply --reverse --check，确认后 git apply --reverse。
+
+Windows 已验证 4 个目标文件与固定提交的 Git blob 一致、补丁正向应用后的文件逐字节一致、Swift Tree-sitter 语法树无错误。尚未进行 Apple 编译器类型检查、签名、Swift 断言运行或设备测试。

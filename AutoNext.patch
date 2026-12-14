@@ -1,0 +1,227 @@
+diff --git a/submodules/GalleryUI/Sources/GalleryPagerNode.swift b/submodules/GalleryUI/Sources/GalleryPagerNode.swift
+--- a/submodules/GalleryUI/Sources/GalleryPagerNode.swift
++++ b/submodules/GalleryUI/Sources/GalleryPagerNode.swift
+@@ -3,6 +3,31 @@
+ import AsyncDisplayKit
+ import Display
+ import SwiftSignalKit
++
++// AutoNextPolicy begin
++enum AutoNextPolicy {
++    static func target(count: Int, index: Int, step: Int, eligible: (Int) -> Bool) -> Int? {
++        guard index >= 0, index < count, step == 1 || step == -1 else { return nil }
++        var next = index + step
++        while next >= 0 && next < count {
++            if eligible(next) { return next }
++            next += step
++        }
++        return nil
++    }
++
++    static func direction(distance: CGFloat, velocity: CGFloat, height: CGFloat) -> Int? {
++        guard height > 0 else { return nil }
++        if abs(distance) >= min(120.0, height * 0.16) {
++            return distance > 0 ? 1 : -1
++        }
++        if abs(velocity) > 1.0 && abs(distance) > 12.0 && velocity * distance > 0 {
++            return velocity > 0 ? 1 : -1
++        }
++        return nil
++    }
++}
++// AutoNextPolicy end
+ 
+ private func edgeWidth(width: CGFloat) -> CGFloat {
+     return min(44.0, floor(width / 6.0))
+@@ -659,6 +684,31 @@
+         }
+     }
+     
++    @discardableResult
++    func autoNextMove(from source: UniversalVideoGalleryItemNode, step: Int) -> Bool {
++        guard self.pagingEnabled, self.isScrollEnabled,
++              !self.scrollView.isDragging, !self.scrollView.isDecelerating,
++              self.centralItemNode() === source, let index = self.centralItemIndex,
++              self.items.indices.contains(index),
++              let current = self.items[index] as? UniversalVideoGalleryItem,
++              current.autoNextEligible, UniversalVideoGalleryItem.autoNextEnabled else {
++            return false
++        }
++        guard let target = AutoNextPolicy.target(count: self.items.count, index: index, step: step, eligible: { i in
++            return (self.items[i] as? UniversalVideoGalleryItem)?.autoNextEligible == true
++        }) else { return false }
++        self.transaction(GalleryPagerTransaction(deleteItems: [], insertItems: [], updateItems: [], focusOnItem: target, synchronous: false))
++        if !UIAccessibility.isReduceMotionEnabled {
++            let slide = CABasicAnimation(keyPath: "transform.translation.y")
++            slide.fromValue = CGFloat(step) * self.bounds.height
++            slide.toValue = 0.0
++            slide.duration = 0.23
++            slide.timingFunction = CAMediaTimingFunction(name: .easeOut)
++            self.layer.add(slide, forKey: "autoNextSlide")
++        }
++        return true
++    }
++
+     func goToPreviousItem() {
+         if let index = self.centralItemIndex, index > 0 {
+             self.transaction(GalleryPagerTransaction(deleteItems: [], insertItems: [], updateItems: [], focusOnItem: index - 1, synchronous: false))
+diff --git a/submodules/GalleryUI/Sources/GalleryControllerNode.swift b/submodules/GalleryUI/Sources/GalleryControllerNode.swift
+--- a/submodules/GalleryUI/Sources/GalleryControllerNode.swift
++++ b/submodules/GalleryUI/Sources/GalleryControllerNode.swift
+@@ -589,12 +589,29 @@
+     open func updateDistanceFromEquilibrium(_ value: CGFloat) {
+     }
+     
++    private var autoNextSource: UniversalVideoGalleryItemNode? {
++        guard !self.isDismissed, self.galleryController() is GalleryController,
++              UniversalVideoGalleryItem.autoNextEnabled,
++              let source = self.pager.centralItemNode() as? UniversalVideoGalleryItemNode,
++              source.item?.autoNextEligible == true else { return nil }
++        return source
++    }
++
++    func autoNextFinished(_ source: UniversalVideoGalleryItemNode) -> Bool {
++        if #available(iOS 13.0, *), self.view.window?.windowScene?.activationState != .foregroundActive { return false }
++        guard self.autoNextSource === source, !self.scrollView.isTracking,
++              !self.scrollView.isDragging, !self.scrollView.isDecelerating,
++              self.view.window?.isKeyWindow == true else { return false }
++        return self.pager.autoNextMove(from: source, step: 1)
++    }
++
+     open func scrollViewDidScroll(_ scrollView: UIScrollView) {
+         guard !self.isDismissed else {
+             return
+         }
+         let distanceFromEquilibrium = scrollView.contentOffset.y - scrollView.contentSize.height / 3.0
+         
++        if self.autoNextSource != nil { return }
+         let transition = 1.0 - min(1.0, max(0.0, abs(distanceFromEquilibrium) / 50.0))
+         let backgroundTransition = 1.0 - min(1.0, max(0.0, abs(distanceFromEquilibrium) / 80.0))
+         self.backgroundNode.backgroundColor = self.backgroundNode.backgroundColor?.withAlphaComponent(backgroundTransition)
+@@ -634,6 +651,16 @@
+         targetContentOffset.pointee = scrollView.contentOffset
+         
+         let distanceFromEquilibrium = scrollView.contentOffset.y - scrollView.contentSize.height / 3.0
++        if let source = self.autoNextSource {
++            let rest = CGPoint(x: 0.0, y: scrollView.contentSize.height / 3.0)
++            targetContentOffset.pointee = rest
++            if let step = AutoNextPolicy.direction(distance: distanceFromEquilibrium, velocity: velocity.y, height: scrollView.bounds.height) {
++                if self.pager.autoNextMove(from: source, step: step) {
++                    scrollView.setContentOffset(rest, animated: false)
++                }
++            }
++            return
++        }
+         let minimalDismissDistance = scrollView.contentSize.height / 12.0
+         if abs(velocity.y) > 1.0 || abs(distanceFromEquilibrium) > minimalDismissDistance {
+             if distanceFromEquilibrium > 1.0, let centralItemNode = self.pager.centralItemNode(), centralItemNode.maybePerformActionForSwipeDismiss() {
+diff --git a/submodules/GalleryUI/Sources/GalleryController.swift b/submodules/GalleryUI/Sources/GalleryController.swift
+--- a/submodules/GalleryUI/Sources/GalleryController.swift
++++ b/submodules/GalleryUI/Sources/GalleryController.swift
+@@ -720,6 +720,12 @@
+ public class GalleryController: ViewController, StandalonePresentableController, KeyShortcutResponder, GalleryControllerProtocol {
+     public static let darkNavigationTheme = NavigationBarTheme(overallDarkAppearance: true, buttonColor: .white, disabledButtonColor: UIColor(rgb: 0x525252), primaryTextColor: .white, badgeBackgroundColor: .clear, badgeTextColor: .clear, edgeEffectColor: .clear, accentButtonColor: .white, accentDisabledButtonColor: .white, accentForegroundColor: .black)
+     
++    func autoNextFinished(_ source: UniversalVideoGalleryItemNode) -> Bool {
++        guard self.presentedViewController == nil, self.isViewLoaded,
++              !self.isBeingDismissed, self.view.window != nil else { return false }
++        return self.galleryNode.autoNextFinished(source)
++    }
++
+     private var galleryNode: GalleryControllerNode {
+         return self.displayNode as! GalleryControllerNode
+     }
+diff --git a/submodules/GalleryUI/Sources/Items/UniversalVideoGalleryItem.swift b/submodules/GalleryUI/Sources/Items/UniversalVideoGalleryItem.swift
+--- a/submodules/GalleryUI/Sources/Items/UniversalVideoGalleryItem.swift
++++ b/submodules/GalleryUI/Sources/Items/UniversalVideoGalleryItem.swift
+@@ -68,6 +68,25 @@
+     let peerIsCopyProtected: Bool
+     let playbackRate: () -> Double?
+     let configuration: GalleryConfiguration?
++    static var autoNextEnabled: Bool {
++        get { return UserDefaults.standard.object(forKey: "Gallery.AutoNext.v1") as? Bool ?? true }
++        set { UserDefaults.standard.set(newValue, forKey: "Gallery.AutoNext.v1") }
++    }
++
++    var autoNextEligible: Bool {
++        guard !self.isSecret, case let .message(message, _) = self.contentInfo,
++              !message.effectiveMedia.contains(where: { $0 is TelegramMediaImage }) else { return false }
++        let file: TelegramMediaFile
++        if let native = self.content as? NativeVideoContent {
++            file = native.fileReference.media
++        } else if let hls = self.content as? HLSVideoContent {
++            file = hls.fileReference.media
++        } else {
++            return false
++        }
++        return file.isVideo && !file.isAnimated && !file.isInstantVideo
++    }
++
+     let playbackCompleted: () -> Void
+     let performAction: (GalleryControllerInteractionTapAction) -> Void
+     let openActionOptions: (GalleryControllerInteractionTapAction, Message) -> Void
+@@ -2002,11 +2021,27 @@
+             } else {
+                 self.settingsButtonState = nil
+             }
++            self.autoNextButton = nil
++            if item.autoNextEligible {
++                let button = UIBarButtonItem(title: "连播", style: .plain, target: self, action: #selector(self.toggleAutoNext))
++                self.autoNextButton = button
++                self.updateAutoNextButton()
++                barButtonItems.append(button)
++            }
+             self._rightBarButtonItems.set(.single(barButtonItems))
+         
+             videoNode.playbackCompleted = { [weak self, weak videoNode] in
+                 Queue.mainQueue().async {
+                     item.playbackCompleted()
++                    if let owner = self, let finished = videoNode,
++                       owner.videoNode === finished, owner.item === item,
++                       owner.isCentral == true, finished.ownsContentNode,
++                       owner.activePictureInPictureController == nil,
++                       UniversalVideoGalleryItem.autoNextEnabled, item.autoNextEligible,
++                       let controller = owner.galleryController() as? GalleryController,
++                       controller.autoNextFinished(owner) {
++                        return
++                    }
+                                         
+                     if let strongSelf = self, !isAnimated {
+                         if #available(iOS 15.0, *) {
+@@ -2246,6 +2281,7 @@
+         super.centralityUpdated(isCentral: isCentral)
+         
+         if self.isCentral != isCentral {
++            if isCentral { self.updateAutoNextButton() }
+             self.isCentral = isCentral
+             
+             if let videoNode = self.videoNode {
+@@ -2435,11 +2471,28 @@
+         }
+     }
+     
++    private var autoNextButton: UIBarButtonItem?
++
++    private func updateAutoNextButton() {
++        self.autoNextButton?.title = UniversalVideoGalleryItem.autoNextEnabled ? "连播 · 开" : "连播 · 关"
++    }
++
++    @objc private func toggleAutoNext() {
++        UniversalVideoGalleryItem.autoNextEnabled.toggle()
++        self.updateAutoNextButton()
++        if self.isCentral == true, self.isPlaying, let node = self.videoNode, node.ownsContentNode {
++            node.playOnceWithSound(playAndRecord: false, seek: .none, actionAtEnd: self.actionAtEnd)
++        }
++    }
++
+     private var actionAtEnd: MediaPlayerPlayOnceWithSoundActionAtEnd {
+         if self.isLivePhoto {
+             return self.isLivePhotoPlaybackActive ? .loop : .stop
+         }
+         if let item = self.item {
++            if UniversalVideoGalleryItem.autoNextEnabled && item.autoNextEligible {
++                return .stop
++            }
+             if !item.isSecret, let content = item.content as? NativeVideoContent, content.duration <= 30 {
+                 return .loop
+             }
