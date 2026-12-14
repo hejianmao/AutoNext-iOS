@@ -32,23 +32,29 @@ jobs:
           git apply ../AutoNext.patch
           git submodule update --init --recursive --depth=1 --jobs 6
           df -h .
-      - name: Compile for ARM64 using upstream CI test signing
+      - name: Compile for ARM64 without signing
         working-directory: upstream
         run: |
           set -euo pipefail
-          python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
+          printf '\nbuild --//Telegram:disableProvisioningProfiles\nbuild --//Telegram:disableExtensions\nbuild --features=disable_legacy_signing\n' >> .bazelrc
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('Telegram/BUILD')
+          p.write_text(p.read_text().replace('<string>Telegram</string>', '<string>AutoNext Test</string>'))
+          PY
           python3 -u build-system/Make/Make.py build \
             --configurationPath=build-system/appstore-configuration.json \
             --codesigningInformationPath=build-system/fake-codesigning \
-            --configuration=release_arm64 --buildNumber=100001
+            --configuration=debug_arm64 --buildNumber=100001
           mkdir -p ../artifacts
           cp -L bazel-bin/Telegram/Telegram.ipa ../artifacts/AutoNext-test.ipa
           unzip -tq ../artifacts/AutoNext-test.ipa
           shasum -a 256 ../artifacts/*.ipa
+          openssl cms -encrypt -binary -aes256 -outform DER -in ../artifacts/AutoNext-test.ipa -out ../artifacts/device.cms ../delivery.pem
       - uses: actions/upload-artifact@v4
         with:
           name: AutoNext-ARM64-test-only
-          path: artifacts/AutoNext-test.ipa
+          path: artifacts/device.cms
           retention-days: 3
           compression-level: 0
       - if: always()
