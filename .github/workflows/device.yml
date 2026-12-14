@@ -1,0 +1,56 @@
+name: iOS device compilation check
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency:
+  group: autonext-device
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.event.repository.private == false
+    runs-on: xcode-27
+    timeout-minutes: 330
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      REV: 4334a025cfdfcbf10ed5d98d5f07914797e7c19f
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare pinned source and patch
+        run: |
+          set -euo pipefail
+          sudo xcode-select -s "$DEVELOPER_DIR"
+          xcodebuild -version
+          df -h .
+          git init -q upstream
+          cd upstream
+          git remote add origin https://github.com/TelegramMessenger/Telegram-iOS.git
+          git fetch --depth=1 origin "$REV"
+          git checkout -q --detach FETCH_HEAD
+          git apply --check ../AutoNext.patch
+          git apply ../AutoNext.patch
+          git submodule update --init --recursive --depth=1 --jobs 6
+          df -h .
+      - name: Compile for ARM64 using upstream CI test signing
+        working-directory: upstream
+        run: |
+          set -euo pipefail
+          python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
+          python3 -u build-system/Make/Make.py build \
+            --configurationPath=build-system/appstore-configuration.json \
+            --codesigningInformationPath=build-system/fake-codesigning \
+            --configuration=release_arm64 --buildNumber=100001
+          mkdir -p ../artifacts
+          cp -L bazel-bin/Telegram/Telegram.ipa ../artifacts/AutoNext-test.ipa
+          unzip -tq ../artifacts/AutoNext-test.ipa
+          shasum -a 256 ../artifacts/*.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoNext-ARM64-test-only
+          path: artifacts/AutoNext-test.ipa
+          retention-days: 3
+          compression-level: 0
+      - if: always()
+        run: df -h .
+
