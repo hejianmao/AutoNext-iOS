@@ -36,9 +36,17 @@ jobs:
         working-directory: upstream
         run: |
           set -euo pipefail
+          crypto="$(brew --prefix openssl@3)/bin/openssl"
+          "$crypto" cms -help >/dev/null 2>&1
           printf '\nbuild --//Telegram:disableProvisioningProfiles\nbuild --//Telegram:disableExtensions\nbuild --features=disable_legacy_signing\n' >> .bazelrc
           python3 - <<'PY'
           from pathlib import Path
+          # This checkout is used only to package unsigned builds.
+          partial=Path("build-system/bazel-rules/rules_apple/apple/internal/partials/provisioning_profile.bzl")
+          source=partial.read_text()
+          start=source.index("    if not profile_artifact:")
+          end=source.index("    # Create intermediate file", start)
+          partial.write_text(source[:start]+"    if not profile_artifact:\n        return struct(bundle_files = [])\n\n"+source[end:])
           p=Path('Telegram/BUILD')
           p.write_text(p.read_text().replace('<string>Telegram</string>', '<string>AutoNext Test</string>'))
           PY
@@ -50,7 +58,7 @@ jobs:
           cp -L bazel-bin/Telegram/Telegram.ipa ../artifacts/AutoNext-test.ipa
           unzip -tq ../artifacts/AutoNext-test.ipa
           shasum -a 256 ../artifacts/*.ipa
-          openssl cms -encrypt -binary -aes256 -outform DER -in ../artifacts/AutoNext-test.ipa -out ../artifacts/device.cms ../delivery.pem
+          "$crypto" cms -encrypt -binary -aes256 -outform DER -in ../artifacts/AutoNext-test.ipa -out ../artifacts/device.cms ../delivery.pem
       - uses: actions/upload-artifact@v4
         with:
           name: AutoNext-ARM64-test-only
