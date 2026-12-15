@@ -64,20 +64,21 @@ jobs:
           p=Path('Telegram/BUILD')
           p.write_text(p.read_text().replace('<string>Telegram</string>', '<string>AutoNext Test</string>'))
           PY
-          config=build-system/appstore-configuration.json
+          config="$RUNNER_TEMP/unsigned-test.json"
           if [[ "${{ inputs.personal }}" == true ]]; then
             config="$RUNNER_TEMP/personal.json"
             test -s "$config"
+          else
+            python3 ../personal.py "$config" build-system/appstore-configuration.json
           fi
           python3 -u build-system/Make/Make.py build \
             --configurationPath="$config" \
             --codesigningInformationPath=build-system/fake-codesigning \
-            --configuration=debug_arm64 --buildNumber=100001
+            --configuration=debug_arm64 --buildNumber=100002
           mkdir -p ../artifacts
           cp -L bazel-bin/Telegram/Telegram.ipa ../artifacts/AutoNext-test.ipa
           unzip -tq ../artifacts/AutoNext-test.ipa
-          if [[ "${{ inputs.personal }}" == true ]]; then
-            python3 - <<'PY'
+          python3 - <<'PY'
           import plistlib, zipfile
           with zipfile.ZipFile('../artifacts/AutoNext-test.ipa') as z:
               info=plistlib.loads(z.read(next(n for n in z.namelist() if n.endswith('.app/Info.plist') and n.count('/')==2)))
@@ -85,7 +86,6 @@ jobs:
               assert info['CFBundleSupportedPlatforms']==['iPhoneOS']
               assert info['CFBundleURLTypes'][0]['CFBundleURLSchemes']==['autonext88342221']
           PY
-          fi
           shasum -a 256 ../artifacts/*.ipa
           "$crypto" cms -encrypt -binary -aes256 -outform DER -in ../artifacts/AutoNext-test.ipa -out ../artifacts/device.cms ../delivery.pem
       - uses: actions/upload-artifact@v4
