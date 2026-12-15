@@ -1,0 +1,49 @@
+--- a/submodules/TelegramUI/Sources/AppDelegate.swift
++++ b/submodules/TelegramUI/Sources/AppDelegate.swift
+@@ -684,7 +684,7 @@
+             // Only the main app passes a factory: extensions stay on MtProtoKit. Whether the Rust
+             // engine runs is decided per account by resolveNetworkEngine (Debug Settings switch,
+             // mtproto_engine_rust_disabled, the factory's own declines).
+-            networkEngineFactory: RustNetworkEngineFactory()
++            networkEngineFactory: nil
+         )
+         
+         guard let appGroupUrl = maybeAppGroupUrl else {
+--- a/submodules/TelegramCore/Sources/Network/Network.swift
++++ b/submodules/TelegramCore/Sources/Network/Network.swift
+@@ -529,6 +529,7 @@
+         let monitor = self.livenessMonitor
+         self.livenessLock.unlock()
+         monitor?.connectionStateChanged(state)
++        NSLog(state.isConnected ? "AutoNextDiag session connected" : (state.isNetworkAvailable ? "AutoNextDiag session connecting" : "AutoNextDiag network unavailable"))
+         let connectionStatus = self.connectionStatus
+         if state.isConnected {
+             self.launchTimeline?.mark(.connected)
+--- a/submodules/TelegramCore/Sources/Authorization.swift
++++ b/submodules/TelegramCore/Sources/Authorization.swift
+@@ -192,11 +192,14 @@
+             case sentCode(Api.auth.SentCode)
+         }
+         
++        NSLog("AutoNextDiag sendCode queued")
+         let codeAndAccount = account.network.request(sendCode, automaticFloodWait: false)
+         |> map { result -> (SendCodeResult, UnauthorizedAccount) in
++            NSLog("AutoNextDiag sendCode response")
+             return (.sentCode(result), account)
+         }
+         |> `catch` { error -> Signal<(SendCodeResult, UnauthorizedAccount), MTRpcError> in
++            NSLog("AutoNextDiag RPC error %d", Int32(error.errorCode))
+             switch MatchString(error.errorDescription ?? "") {
+                 case Regex("(PHONE_|USER_|NETWORK_)MIGRATE_(\\d+)"):
+                     let range = error.errorDescription.range(of: "MIGRATE_")!
+@@ -204,8 +207,10 @@
+                     let updatedAccount = account.changedMasterDatacenterId(accountManager: accountManager, masterDatacenterId: updatedMasterDatacenterId)
+                     return updatedAccount
+                     |> mapToSignalPromotingError { updatedAccount -> Signal<(SendCodeResult, UnauthorizedAccount), MTRpcError> in
++                        NSLog("AutoNextDiag data center changed")
+                         return updatedAccount.network.request(sendCode, automaticFloodWait: false)
+                         |> map { sentCode in
++                            NSLog("AutoNextDiag response after migration")
+                             return (.sentCode(sentCode), updatedAccount)
+                         }
+                         |> `catch` { error -> Signal<(SendCodeResult, UnauthorizedAccount), MTRpcError> in
