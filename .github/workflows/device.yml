@@ -36,6 +36,8 @@ jobs:
           git checkout -q --detach FETCH_HEAD
           git apply --check ../AutoNext.patch
           git apply ../AutoNext.patch
+          git apply ../Standalone.patch
+          xcrun swiftc -frontend -parse submodules/TelegramUI/Sources/AppDelegate.swift
           git submodule update --init --recursive --depth=1 --jobs 6
           df -h .
       - name: Configure personal test build
@@ -74,7 +76,7 @@ jobs:
           python3 -u build-system/Make/Make.py build \
             --configurationPath="$config" \
             --xcodeManagedCodesigning \
-            --configuration=debug_arm64 --buildNumber=100002
+            --configuration=debug_arm64 --buildNumber=100003
           mkdir -p ../artifacts
           cp -L bazel-bin/Telegram/Telegram.ipa ../artifacts/AutoNext-test.ipa
           unzip -tq ../artifacts/AutoNext-test.ipa
