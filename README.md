@@ -29,4 +29,4 @@ AutoNext-unsigned.ipa 是单独保存的调试包，未包含扩展、描述文�
 
 ## Windows 发起个人版构建
 
-仅在同意使用云端处理个人配置后，在仓库 Actions Secrets 分别设置 API_ID、API_HASH、TEAM_ID（Apple 开发团队标识）。在 main 上手动运行 device.yml 并勾选 personal。仓库工作流及构建依赖可访问构建配置，请先检查源代码。无需上传 Apple 密码或签名私钥。默认未勾选时仍为上游测试配置。个人版仍需签名，构建产物只供持有对应解密密钥的本机使用。
+仅在同意使用云端处理个人配置后，在仓库 Actions Secrets 分别设置 API_ID 和 API_HASH（未签名测试包只使用占位团队标识，签名由本机完成）。在 main 上手动运行 device.yml 并勾选 personal。仓库工作流及构建依赖可访问构建配置，请先检查源代码。无需上传 Apple 密码或签名私钥。默认未勾选时仍为上游测试配置。个人版仍需签名，构建产物只供持有对应解密密钥的本机使用。
