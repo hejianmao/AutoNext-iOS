@@ -19,7 +19,7 @@ diff --git a/submodules/GalleryUI/Sources/GalleryPagerNode.swift b/submodules/Ga
 +    }
 +
 +    static func direction(distance: CGFloat, velocity: CGFloat, height: CGFloat) -> Int? {
-+        guard height > 0 else { return nil }
++        guard height > 0, height.isFinite, distance.isFinite, velocity.isFinite else { return nil }
 +        if abs(distance) >= min(120.0, height * 0.16) {
 +            return distance > 0 ? 1 : -1
 +        }
@@ -175,10 +175,10 @@ diff --git a/submodules/GalleryUI/Sources/Items/UniversalVideoGalleryItem.swift 
          
              videoNode.playbackCompleted = { [weak self, weak videoNode] in
                  Queue.mainQueue().async {
++                    guard let owner = self, let finished = videoNode,
++                          owner.videoNode === finished else { return }
                      item.playbackCompleted()
-+                    if let owner = self, let finished = videoNode,
-+                       owner.videoNode === finished, owner.item === item,
-+                       owner.isCentral == true, finished.ownsContentNode,
++                    if owner.item === item, owner.isCentral == true, finished.ownsContentNode,
 +                       owner.activePictureInPictureController == nil,
 +                       UniversalVideoGalleryItem.autoNextEnabled, item.autoNextEligible,
 +                       let controller = owner.galleryController() as? GalleryController,
