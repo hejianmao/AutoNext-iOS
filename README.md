@@ -1,6 +1,6 @@
 # AutoNext iOS · 非官方开发版
 
-当前交付的是源代码补丁。未编译 IPA，未验证 iOS 27.2 真机行为。仅供有权使用的账户和设备开发测试。
+[14 项策略测试](https://github.com/hejianmao/AutoNext-iOS/actions/runs/49332106108)、[模拟器编译](https://github.com/hejianmao/AutoNext-iOS/actions/runs/49338803779)和 [ARM64 真机编译](https://github.com/hejianmao/AutoNext-iOS/actions/runs/49417697653)均已通过。尚未在 iPhone 上安装、登录或验证播放。
 
 ## 预期操作
 
@@ -20,4 +20,8 @@
 
 用自己创建的测试会话放入短视频 A、图片、短视频 B 和长视频 C。分别验证上滑、下滑、自然播完、最后一条停留、短滑回弹和横滑。切到后台、进入画中画、快速连滑，检查过时的播放完成通知不会跳过当前视频。关闭开关重新进入查看器，检查原生行为。测试不可流式播放、慢网络和只有单条视频的会话。若要回退，在源码目录对 AutoNext.patch 运行 git apply --reverse --check，确认后 git apply --reverse。
 
-Windows 已验证 4 个目标文件与固定提交的 Git blob 一致、补丁正向应用后的文件逐字节一致、Swift Tree-sitter 语法树无错误。尚未进行 Apple 编译器类型检查、签名、Swift 断言运行或设备测试。
+## 未签名测试包
+
+AutoNext-unsigned.ipa 是单独保存的调试包，未包含扩展、描述文件或主程序签名。已核对 ZIP 完整性、iPhoneOS 平台、ARM64 架构和 SHA-256（9f83c7ba8ee8dd343afb49786e833a8ab4ecf16ba2ae16797c62d7fa1456f6a6）。云端仅保存加密产物，仓库中的 delivery.pem 仅用于传输加密。
+
+该包使用上游测试构建配置，仍沿用 ph.telegra.Telegraph。请保留正式版，勿覆盖安装。个人测试应使用独立的应用标识、自己的 Telegram API 配置和有效的 Apple 开发签名重新构建。请勿把账号密码、验证码或私钥提交到公开仓库。
