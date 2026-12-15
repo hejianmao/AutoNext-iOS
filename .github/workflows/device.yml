@@ -1,5 +1,11 @@
 name: iOS device compilation check
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      personal:
+        description: Use personal API configuration
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -32,6 +38,14 @@ jobs:
           git apply ../AutoNext.patch
           git submodule update --init --recursive --depth=1 --jobs 6
           df -h .
+      - name: Configure personal test build
+        if: inputs.personal && github.ref == 'refs/heads/main'
+        working-directory: upstream
+        env:
+          API_ID: ${{ secrets.API_ID }}
+          API_HASH: ${{ secrets.API_HASH }}
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+        run: python3 ../personal.py "$RUNNER_TEMP/personal.json"
       - name: Compile for ARM64 without signing
         working-directory: upstream
         run: |
@@ -50,13 +64,28 @@ jobs:
           p=Path('Telegram/BUILD')
           p.write_text(p.read_text().replace('<string>Telegram</string>', '<string>AutoNext Test</string>'))
           PY
+          config=build-system/appstore-configuration.json
+          if [[ "${{ inputs.personal }}" == true ]]; then
+            config="$RUNNER_TEMP/personal.json"
+            test -s "$config"
+          fi
           python3 -u build-system/Make/Make.py build \
-            --configurationPath=build-system/appstore-configuration.json \
+            --configurationPath="$config" \
             --codesigningInformationPath=build-system/fake-codesigning \
             --configuration=debug_arm64 --buildNumber=100001
           mkdir -p ../artifacts
           cp -L bazel-bin/Telegram/Telegram.ipa ../artifacts/AutoNext-test.ipa
           unzip -tq ../artifacts/AutoNext-test.ipa
+          if [[ "${{ inputs.personal }}" == true ]]; then
+            python3 - <<'PY'
+          import plistlib, zipfile
+          with zipfile.ZipFile('../artifacts/AutoNext-test.ipa') as z:
+              info=plistlib.loads(z.read(next(n for n in z.namelist() if n.endswith('.app/Info.plist') and n.count('/')==2)))
+              assert info['CFBundleIdentifier']=='org.autonext.p88342221.Player'
+              assert info['CFBundleSupportedPlatforms']==['iPhoneOS']
+              assert info['CFBundleURLTypes'][0]['CFBundleURLSchemes']==['autonext88342221']
+          PY
+          fi
           shasum -a 256 ../artifacts/*.ipa
           "$crypto" cms -encrypt -binary -aes256 -outform DER -in ../artifacts/AutoNext-test.ipa -out ../artifacts/device.cms ../delivery.pem
       - uses: actions/upload-artifact@v4

@@ -48,15 +48,10 @@ if [[ ! -f "$config" ]]; then
     echo "请编辑 $config 并重新执行 --project"
     exit 0
 fi
-python3 - "$config" <<'PY'
-import json,sys
-c=json.load(open(sys.argv[1]))
-for k in ['api_id','api_hash','bundle_id','team_id']:
-    if not c.get(k) or '{!' in str(c[k]):
-        raise SystemExit('请填写 '+k)
-if not str(c['api_id']).isdigit() or len(str(c['api_hash']))!=32:
-    raise SystemExit('请检查本机 API 配置。')
-PY
+generated="$(mktemp -d)"
+trap 'rm -f "$scratch/Check.swift" "$generated/config.json"; rmdir "$scratch" "$generated"' EXIT
+python3 "$here/personal.py" "$generated/config.json" "$config"
+config="$generated/config.json"
 git submodule update --init --recursive --jobs 6
 python3 build-system/Make/Make.py --cacheDir="$HOME/telegram-bazel-cache" generateProject \
   --configurationPath="$config" --xcodeManagedCodesigning

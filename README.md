@@ -13,7 +13,7 @@
 基于 [Telegram iOS 固定版本](https://github.com/TelegramMessenger/Telegram-iOS/tree/4334a025cfdfcbf10ed5d98d5f07914797e7c19f)，其 versions.json 指定 macOS 27、Xcode 27.1、Bazel 9.2.0。需要 Git、Python 3、完整 Xcode 和网络。脚本使用用户目录中的独立检出，不改变现有项目。
 
 1. 在 Mac 上解压，在含 prepare.sh 的目录执行 `bash prepare.sh`。脚本下载指定提交，校验并应用补丁，运行 Swift 语法检查和 14 个策略断言。
-2. 执行 `bash prepare.sh --project`。首次运行会从官方模板建立私有配置文件 `~/.autonext-ios-development.json`。按[项目构建说明](https://github.com/TelegramMessenger/Telegram-iOS/blob/4334a025cfdfcbf10ed5d98d5f07914797e7c19f/README.md)填写自己的 API ID、API hash、开发团队 ID 和独立的 bundle_id。仅在本人控制的电脑上填写，不要发送到聊天或提交到仓库。使用独立 URL scheme，避免与正式版抢占链接。
+2. 执行 `bash prepare.sh --project`。首次运行会从官方模板建立私有配置文件 `~/.autonext-ios-development.json`。按[项目构建说明](https://github.com/TelegramMessenger/Telegram-iOS/blob/4334a025cfdfcbf10ed5d98d5f07914797e7c19f/README.md)填写自己的 API ID、API hash 和开发团队 ID。仅在本人控制的电脑上填写，不要发送到聊天或提交到仓库。脚本自动设置应用标识 org.autonext.p88342221.Player 和链接协议 autonext88342221。
 3. 再运行 `bash prepare.sh --project` 初始化依赖、生成 Xcode 项目。检查签名、扩展及权限，按上游要求设置非官方名称和独立图标。连接已授权的测试设备，在 Xcode 中 Build & Run。若采用云 Mac，需要另行安排设备注册、合法签名和安装，生成项目本身不会输出可装的 IPA。
 
 ## 验收
@@ -25,3 +25,8 @@
 AutoNext-unsigned.ipa 是单独保存的调试包，未包含扩展、描述文件或主程序签名。已核对 ZIP 完整性、iPhoneOS 平台、ARM64 架构和 SHA-256（9f83c7ba8ee8dd343afb49786e833a8ab4ecf16ba2ae16797c62d7fa1456f6a6）。云端仅保存加密产物，仓库中的 delivery.pem 仅用于传输加密。
 
 该包使用上游测试构建配置，仍沿用 ph.telegra.Telegraph。请保留正式版，勿覆盖安装。个人测试应使用独立的应用标识、自己的 Telegram API 配置和有效的 Apple 开发签名重新构建。请勿把账号密码、验证码或私钥提交到公开仓库。
+
+
+## Windows 发起个人版构建
+
+仅在同意使用云端处理个人配置后，在仓库 Actions Secrets 分别设置 API_ID、API_HASH、TEAM_ID（Apple 开发团队标识）。在 main 上手动运行 device.yml 并勾选 personal。仓库工作流及构建依赖可访问构建配置，请先检查源代码。无需上传 Apple 密码或签名私钥。默认未勾选时仍为上游测试配置。个人版仍需签名，构建产物只供持有对应解密密钥的本机使用。
