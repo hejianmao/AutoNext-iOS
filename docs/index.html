@@ -3,21 +3,21 @@
 <style>
 *{box-sizing:border-box}body{background:#0c171b;color:#f3f8f7;font:16px/1.7 system-ui;margin:0}main{max-width:620px;margin:auto;padding:32px 22px 64px}header{display:flex;align-items:center;gap:12px;font-weight:700}svg{width:38px;height:38px}small{color:#9bb7bb;font-weight:400;margin-left:auto}h1{font-size:clamp(30px,7vw,43px);line-height:1.2;margin:38px 0 12px}p{color:#b4c8cb;margin:8px 0 20px}a{color:#83eac6}button,.go{cursor:pointer;background:#89f4cc;color:#092820;font:700 17px system-ui;padding:16px;border:0;border-radius:14px;width:100%;display:block;text-decoration:none;text-align:center}.go{background:#21373c;color:#b4ffe4}section{padding:18px 0;border-top:1px solid #284046}h2{font-size:18px;margin:0}strong{color:#93edcf}details,footer{font-size:14px;color:#acc1c4;margin-top:22px}textarea{width:100%;height:105px;background:#162b30;color:white}summary{cursor:pointer}#status{color:#93edcf;font-size:14px}footer a{margin-right:15px}
 </style>
-<main><header><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#89f4cc"/><path d="M12 17L20 10L28 17M12 28L20 21L28 28" fill="none" stroke="#0c2824" stroke-width="4"/></svg>AutoNext <small>非官方 · Safari 测试版</small></header>
+<main><header><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#89f4cc"/><path d="M12 17L20 10L28 17M12 28L20 21L28 28" fill="none" stroke="#0c2824" stroke-width="4"/></svg>AutoNext <small>非官方 · Safari 测试版 v2</small></header>
 <h1>上滑下一条，<br>下滑看上一条。</h1>
 <p>为 Telegram Web A 的视频查看器添加手势和连播。只用 iPhone，无需电脑或签名。请在 Safari 打开本页。</p>
 <section><h2>1　收藏本页</h2><p>如果在聊天内打开，请先拷贝本页网址，粘贴到 Safari 打开。点地址栏旁的「页面菜单」→「将书签添加至」。如果有书本图标，长按它并选「添加书签」。名称填 <strong>视频连播</strong>，保存到「个人收藏」。</p>
 <button id="copy" disabled>准备书签代码…</button><div id="status" role="status"></div>
 <details id="manual"><summary>查看或手动复制代码</summary><textarea id="code" readonly></textarea></details></section>
 <section><h2>2　把书签改成播放工具</h2><p>复制代码后打开 Safari 的书签列表，长按「视频连播」→「编辑」。保留名称，把<strong>网址</strong>全部替换成刚复制的代码，保存。网址开头应为 javascript:。</p></section>
-<section><h2>3　打开视频，再点书签</h2><p>只在 <strong>web.telegram.org</strong> 登录。进入频道，点开普通视频，留在网页播放器内，打开书签列表点「视频连播」。看到绿色「连播 · 开」即可上滑。</p>
+<section><h2>3　测试书签，再打开视频</h2><p>先在本页点一次「视频连播」书签，看到「书签运行正常」后再去网页版。只在 <strong>web.telegram.org</strong> 登录。进入频道，先点「视频连播」书签，出现「连播就绪」后再点开普通视频。请留在网页内播放，退出系统全屏。看到绿色「连播 · 开」即可上滑。</p>
 <a class="go" href="https://web.telegram.org/a/" rel="noreferrer">打开 Telegram Web A ↗</a></section>
 <section><h2>使用提示</h2><p>点绿色按钮开关自动连播。再次点书签可退出工具，刷新后需要重新启用。视频没自动开始时，轻点播放。系统全屏、画中画和原生 App 不支持此手势。播放顺序以网页的下一项为准。</p>
 <details><summary>隐私和兼容性</summary><p>书签脚本有读取当前网页的能力，请先核对源码。本工具仅操作媒体查看器、播放状态和翻页按键，不联网、不保存账号、不读取聊天文本。安装页托管于 GitHub Pages。网页版更新、快捷键设置或 Safari 脚本限制可能影响功能。尚未通过 iPhone 实机验证。</p></details>
 <footer><a href="./player.js">查看脚本</a><a href="https://github.com/hejianmao/AutoNext-iOS/tree/main/docs">项目源码</a><a href="https://github.com/Ajaxy/telegram-tt/tree/37a8b9b">参考 Web A</a></footer></section></main>
 <script>
 const button=document.querySelector('#copy'),code=document.querySelector('#code'),statusBox=document.querySelector('#status');
-fetch('./player.js',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.text()}).then(s=>{
+fetch('./player.js?v=2',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.text()}).then(s=>{
 if(!s.trim().startsWith('(()=>'))throw Error();
 code.value='javascript:'+encodeURIComponent(s.trim().replace(/\s*\n\s*/g,' '));
 button.disabled=false;button.textContent='复制书签代码';
