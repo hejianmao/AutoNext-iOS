@@ -1,6 +1,6 @@
 # AutoNext iOS · 非官方开发版
 
-[14 项策略测试](https://github.com/hejianmao/AutoNext-iOS/actions/runs/49332106108)、[模拟器编译](https://github.com/hejianmao/AutoNext-iOS/actions/runs/49338803779)和 [ARM64 真机编译](https://github.com/hejianmao/AutoNext-iOS/actions/runs/49417697653)均已通过。尚未在 iPhone 上安装、登录或验证播放。
+[24 项策略测试](https://github.com/hejianmao/AutoNext-iOS/actions/runs/49460668750)、[旧版模拟器编译](https://github.com/hejianmao/AutoNext-iOS/actions/runs/49338803779)和 [旧版 ARM64 真机编译](https://github.com/hejianmao/AutoNext-iOS/actions/runs/49417697653)均已通过。尚未在 iPhone 上安装、登录或验证播放。
 
 ## 预期操作
 
@@ -12,7 +12,7 @@
 
 基于 [Telegram iOS 固定版本](https://github.com/TelegramMessenger/Telegram-iOS/tree/4334a025cfdfcbf10ed5d98d5f07914797e7c19f)，其 versions.json 指定 macOS 27、Xcode 27.1、Bazel 9.2.0。需要 Git、Python 3、完整 Xcode 和网络。脚本使用用户目录中的独立检出，不改变现有项目。
 
-1. 在 Mac 上解压，在含 prepare.sh 的目录执行 `bash prepare.sh`。脚本下载指定提交，校验并应用补丁，运行 Swift 语法检查和 14 个策略断言。
+1. 在 Mac 上解压，在含 prepare.sh 的目录执行 `bash prepare.sh`。脚本下载指定提交，校验并应用补丁，运行 Swift 语法检查和 24 个策略断言。
 2. 执行 `bash prepare.sh --project`。首次运行会从官方模板建立私有配置文件 `~/.autonext-ios-development.json`。按[项目构建说明](https://github.com/TelegramMessenger/Telegram-iOS/blob/4334a025cfdfcbf10ed5d98d5f07914797e7c19f/README.md)填写自己的 API ID、API hash 和开发团队 ID。仅在本人控制的电脑上填写，不要发送到聊天或提交到仓库。脚本自动设置应用标识 org.autonext.p88342221.Player 和链接协议 autonext88342221。
 3. 再运行 `bash prepare.sh --project` 初始化依赖、生成 Xcode 项目。检查签名、扩展及权限，按上游要求设置非官方名称和独立图标。连接已授权的测试设备，在 Xcode 中 Build & Run。若采用云 Mac，需要另行安排设备注册、合法签名和安装，生成项目本身不会输出可装的 IPA。
 
