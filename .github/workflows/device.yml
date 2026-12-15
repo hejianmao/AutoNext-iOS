@@ -73,7 +73,7 @@ jobs:
           fi
           python3 -u build-system/Make/Make.py build \
             --configurationPath="$config" \
-            --codesigningInformationPath=build-system/fake-codesigning \
+            --xcodeManagedCodesigning \
             --configuration=debug_arm64 --buildNumber=100002
           mkdir -p ../artifacts
           cp -L bazel-bin/Telegram/Telegram.ipa ../artifacts/AutoNext-test.ipa
