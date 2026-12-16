@@ -42,6 +42,10 @@ jobs:
           assert hashlib.sha256(b).hexdigest()=='2118e1641c920f95410823989a4207d85fe5d9b90409e38bfbbc9f12ff2336e6'
           p.parent.mkdir(parents=True,exist_ok=True)
           p.write_bytes(b)
+          p=pathlib.Path('submodules/GalleryUI/Sources/ChatVideoGalleryItemScrubberView.swift')
+          b=urllib.request.urlopen(root+str(p), timeout=45).read()
+          assert hashlib.sha256(b).hexdigest()=='b66900a7c03fbab75aa021c6f14a03ae31cc5c154b0969ebcb9febf00791f056'
+          p.write_bytes(b)
           PY
           git apply --check AutoNext.patch
           git apply AutoNext.patch

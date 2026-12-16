@@ -33,7 +33,7 @@ diff --git a/submodules/GalleryUI/Sources/GalleryPagerNode.swift b/submodules/Ga
  
  private func edgeWidth(width: CGFloat) -> CGFloat {
      return min(44.0, floor(width / 6.0))
-@@ -659,6 +684,31 @@
+@@ -659,6 +684,32 @@
          }
      }
      
@@ -50,6 +50,7 @@ diff --git a/submodules/GalleryUI/Sources/GalleryPagerNode.swift b/submodules/Ga
 +        guard let target = AutoNextPolicy.target(count: self.items.count, index: index, step: step, eligible: { i in
 +            return (self.items[i] as? UniversalVideoGalleryItem)?.autoNextEligible == true
 +        }) else { return false }
++        self.updateControlsVisibility(false)
 +        self.transaction(GalleryPagerTransaction(deleteItems: [], insertItems: [], updateItems: [], focusOnItem: target, synchronous: false))
 +        if !UIAccessibility.isReduceMotionEnabled {
 +            let slide = CABasicAnimation(keyPath: "transform.translation.y")
@@ -160,6 +161,15 @@ diff --git a/submodules/GalleryUI/Sources/Items/UniversalVideoGalleryItem.swift 
      let playbackCompleted: () -> Void
      let performAction: (GalleryControllerInteractionTapAction) -> Void
      let openActionOptions: (GalleryControllerInteractionTapAction, Message) -> Void
+@@ -1804,7 +1823,7 @@
+                                         strongSelf.isPlayingPromise.set(false)
+                                         strongSelf.isPlaying = false
+                                         if strongSelf.isCentral == true {
+-                                            if !item.isSecret && !strongSelf.playOnDismiss {
++                                            if !item.isSecret && !strongSelf.playOnDismiss && (strongSelf.didPause || !item.autoNextEligible || !UniversalVideoGalleryItem.autoNextEnabled) {
+                                                 strongSelf.updateControlsVisibility(true)
+                                             }
+                                         }
 @@ -2002,11 +2021,27 @@
              } else {
                  self.settingsButtonState = nil
@@ -225,3 +235,15 @@ diff --git a/submodules/GalleryUI/Sources/Items/UniversalVideoGalleryItem.swift 
              if !item.isSecret, let content = item.content as? NativeVideoContent, content.duration <= 30 {
                  return .loop
              }
+diff --git a/submodules/GalleryUI/Sources/ChatVideoGalleryItemScrubberView.swift b/submodules/GalleryUI/Sources/ChatVideoGalleryItemScrubberView.swift
+--- a/submodules/GalleryUI/Sources/ChatVideoGalleryItemScrubberView.swift
++++ b/submodules/GalleryUI/Sources/ChatVideoGalleryItemScrubberView.swift
+@@ -241,7 +241,7 @@
+         var controlAlpha: CGFloat = 1.0
+         if let playbackStatus = self.playbackStatus, playbackStatus.duration <= 30.0 {
+             alpha = self.isCollapsed == true ? 0.0 : 1.0
+-            controlAlpha = 1.0
++            controlAlpha = alpha
+         } else {
+             alpha = self.isCollapsed == true ? 0.0 : 1.0
+             controlAlpha = alpha

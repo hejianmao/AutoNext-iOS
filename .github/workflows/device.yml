@@ -83,7 +83,7 @@ jobs:
           python3 -u build-system/Make/Make.py build \
             --configurationPath="$config" \
             --xcodeManagedCodesigning \
-            --configuration=debug_arm64 --buildNumber=100005
+            --configuration=debug_arm64 --buildNumber=100006
           if [[ "${{ inputs.personal }}" == true ]]; then
             trap - ERR
             exec 1>&3 2>&1 3>&-
